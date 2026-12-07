@@ -107,7 +107,9 @@ A question the guides do not cover:
 
 ![Not in the guides](screenshots/not-in-guides.png)
 
-The staff page, taken with `MIN_STUDENTS=1` because all the data is from my own test questions:
+The staff page, taken with `MIN_STUDENTS=1` because all the data is from my own 16 test questions
+in the browser. The top topic is inflated: an earlier version of the prompt filed unrelated
+questions under the Moodle label.
 
 ![Gaps page](screenshots/gaps.png)
 
