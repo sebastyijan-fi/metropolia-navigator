@@ -48,6 +48,8 @@ different visits with these signals means higher priority. A topic is shown only
 
 ## How to run
 
+You need Python 3 and [Ollama](https://ollama.com/download). The model download is about 3 GB.
+
 ```
 ollama pull gemma3:4b
 OLLAMA_CONTEXT_LENGTH=8192 ollama serve
