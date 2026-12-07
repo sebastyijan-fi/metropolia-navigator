@@ -60,9 +60,17 @@ venv/bin/pip install -r requirements.txt
 venv/bin/python app.py
 ```
 
-Then open http://127.0.0.1:5000. For a smaller, faster model run it with `LLM_MODEL=llama3.2:3b`
-(after `ollama pull llama3.2:3b`), but see Limitations: in my test it invented answers. Settings are environment variables: `LLM_BASE_URL`, `LLM_MODEL`,
-`MIN_STUDENTS`, `DB_PATH`.
+Then open http://127.0.0.1:5000.
+
+Settings are environment variables: `LLM_BASE_URL`, `LLM_MODEL`, `MIN_STUDENTS`, `DB_PATH`. For
+example, to show every topic on the staff page and use a smaller, faster model:
+
+```
+ollama pull llama3.2:3b
+MIN_STUDENTS=1 LLM_MODEL=llama3.2:3b venv/bin/python app.py
+```
+
+The smaller model invented answers in my test (see Limitations).
 
 ## Screenshots
 
