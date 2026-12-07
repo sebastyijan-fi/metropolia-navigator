@@ -69,8 +69,9 @@ def ask_llm(question, topics):
         "model": MODEL, "temperature": 0, "response_format": {"type": "json_object"},
         "keep_alive": "30m",  # keep the model in memory between questions
         "messages": [{"role": "system", "content": system_prompt()},
-                     {"role": "user", "content": f"Topic labels used so far (reuse one only if it "
-                      f"fits exactly): {', '.join(topics) or 'none'}\n\nQuestion: {question}"}]})
+                     {"role": "user", "content": f"Question: {question}\n\nTopic labels used so far: "
+                      f"{', '.join(topics) or 'none'}. Reuse one ONLY if it means the same thing "
+                      f"as this question. Otherwise write a new label."}]})
     reply.raise_for_status()
     return parse_json(reply.json()["choices"][0]["message"]["content"])
 

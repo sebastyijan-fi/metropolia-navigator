@@ -4,6 +4,7 @@ A small Flask app that answers practical study questions from Metropolia's publi
 AI model running on your own computer, and shows staff which topics the guides fail to answer.
 
 **Unofficial student prototype, not affiliated with Metropolia.**
+It is a working demo built in one evening, not a finished service.
 
 ![Answer with sources](screenshots/answer.png)
 
@@ -57,7 +58,8 @@ venv/bin/pip install -r requirements.txt
 venv/bin/python app.py
 ```
 
-Then open http://127.0.0.1:5000. Settings are environment variables: `LLM_BASE_URL`, `LLM_MODEL`,
+Then open http://127.0.0.1:5000. For a smaller, faster model run it with `LLM_MODEL=llama3.2:3b`
+(after `ollama pull llama3.2:3b`), but see Limitations: in my test it invented answers. Settings are environment variables: `LLM_BASE_URL`, `LLM_MODEL`,
 `MIN_STUDENTS`, `DB_PATH`.
 
 ## Screenshots
