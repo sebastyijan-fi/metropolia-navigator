@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide gaps - Metropolia Navigator</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  .note { color: #666; font-size: .9rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: .85rem; }
+</style>
+</head>
+<body>
+<h1>Where the guides fail</h1>
+<p class="note">Topics ranked by how often students could not get what they needed. No question text is
+stored, only a topic label and anonymous signals. A topic appears once at least {{ min_students }}
+separate visit(s) asked about it.</p>
+
+<table>
+  <tr><th>Topic</th><th>Visits</th><th>Not answered</th><th>Asked again</th>
+      <th>Clicked contact</th><th>👎</th><th>Gap score</th></tr>
+  {% for row in rows %}
+  <tr><td>{{ row.topic }}</td><td>{{ row.students }}</td><td>{{ row.unanswered }}</td>
+      <td>{{ row.asked_again }}</td><td>{{ row.contact }}</td><td>{{ row.thumbs_down }}</td>
+      <td><b>{{ row.score }}</b></td></tr>
+  {% else %}
+  <tr><td colspan="7">No topic has reached the threshold yet.</td></tr>
+  {% endfor %}
+</table>
+
+<p class="note">Score per visit and topic: not answered 2, asked again within 3 minutes 3, clicked
+"Contact Student Services" 3, 👎 3. Each signal counts once per visit. Signals from the last 7 days
+count 1.5 times. <a href="/">Back to the student page</a></p>
+</body>
+</html>

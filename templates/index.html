@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metropolia Navigator</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { margin-bottom: 0; }
+  .note { color: #666; font-size: .9rem; }
+  form { display: flex; gap: .5rem; margin: 1.5rem 0; }
+  input { flex: 1; padding: .6rem; font-size: 1rem; }
+  button { padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
+  .card { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+  .card.unanswered { border-color: #c60; background: #fff7ee; }
+  .question { font-weight: 600; }
+  .answer { white-space: pre-wrap; }
+  .sources { font-size: .9rem; word-break: break-all; }
+  .actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<h1>Metropolia Navigator</h1>
+<p class="note">Ask a practical question about studying at Metropolia. Answers come from a small set of
+public guides and always show their source. Unofficial student prototype, not affiliated with Metropolia.
+Your question is not stored.</p>
+
+<form id="form">
+  <input id="question" placeholder="e.g. How do I join a Moodle course?" required autofocus>
+  <button id="send">Ask</button>
+</form>
+<div id="chat"></div>
+
+<script>
+// A random id for this page load. It lives only in this variable: no cookie, no login.
+const visit = crypto.randomUUID();
+const contactUrl = {{ contact_url|tojson }};
+const chat = document.getElementById("chat");
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;            // textContent, so model output can never inject HTML
+  if (className) node.className = className;
+  return node;
+}
+
+function sendSignal(topic, signal) {
+  fetch("/signal", {method: "POST", headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({visit, topic, signal})});
+}
+
+document.getElementById("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("question");
+  const question = input.value;
+  input.value = "";
+  const card = el("div", "", "card");
+  card.append(el("p", question, "question"), el("p", "Thinking…", "answer"));
+  chat.prepend(card);
+
+  const response = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"},
+                                        body: JSON.stringify({visit, question})});
+  const data = await response.json();
+  card.lastChild.textContent = data.error || data.answer;
+  if (data.error) return;
+
+  if (!data.answered) {
+    card.classList.add("unanswered");
+    card.append(el("p", "This is not covered by the guides. Student Services can help.", "note"));
+  }
+  const sources = el("div", data.sources.length ? "Sources:" : "", "sources");
+  for (const url of data.sources) {
+    const link = el("a", url);
+    link.href = url;
+    link.target = "_blank";
+    sources.append(document.createElement("br"), link);
+  }
+  const actions = el("p", "", "actions");
+  const contact = el("a", "Contact Student Services");
+  contact.href = contactUrl;
+  contact.target = "_blank";
+  contact.onclick = () => sendSignal(data.topic, "contact");
+  const up = el("button", "👍"), down = el("button", "👎");
+  up.title = "This helped";
+  down.title = "This did not help";
+  up.onclick = () => { sendSignal(data.topic, "thumbs_up"); up.disabled = down.disabled = true; };
+  down.onclick = () => { sendSignal(data.topic, "thumbs_down"); up.disabled = down.disabled = true; };
+  actions.append(contact, up, down, el("span", "Topic: " + data.topic, "note"));
+  card.append(sources, actions);
+});
+</script>
+</body>
+</html>
