@@ -50,7 +50,8 @@ different visits with these signals means higher priority. A topic is shown only
 ./run.sh
 ```
 
-Then open http://127.0.0.1:5000.
+When the terminal shows `Running on http://127.0.0.1:5000`, type that address into your web
+browser. Leave the terminal open while you use the app, and press Ctrl+C in it to stop.
 
 The first run downloads about 5 GB (Ollama and the model), so it takes a few minutes. Everything
 goes inside this folder: no sudo, nothing installed on the system. Delete the folder and it is
@@ -67,6 +68,8 @@ python3 -m venv venv
 venv/bin/pip install -r requirements.txt
 venv/bin/python app.py
 ```
+
+Then go to http://127.0.0.1:5000 in your web browser, as above.
 
 On Windows the last two lines are `venv\Scripts\pip ...` and `venv\Scripts\python app.py`.
 I have only tested on Linux.
