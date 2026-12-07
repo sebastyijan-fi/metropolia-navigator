@@ -38,7 +38,8 @@ would go out of date and could not show its sources. Here I edit one text file a
 
 ## Privacy
 
-- The question text is never stored. Only a topic label and a signal (for example "not answered").
+- The question text is never stored. The database holds only a random visit id, a topic label,
+  a signal (for example "not answered") and a time.
 - No cookies and no login. Each page load gets a random id that lives only in the browser tab.
 - The model is local, so questions are not sent to any outside service.
 
@@ -60,7 +61,8 @@ venv/bin/pip install -r requirements.txt
 venv/bin/python app.py
 ```
 
-Then open http://127.0.0.1:5000.
+Then open http://127.0.0.1:5000. If Ollama already runs in the background, skip `ollama serve`;
+I only tested with the 8192 context setting shown above.
 
 Settings are environment variables: `LLM_BASE_URL`, `LLM_MODEL`, `MIN_STUDENTS`, `DB_PATH`. For
 example, to show every topic on the staff page and use a smaller, faster model:
@@ -85,7 +87,9 @@ The staff page, taken with `MIN_STUDENTS=1` because all the data is from my own 
 ## Limitations
 
 - **The model matters.** `llama3.2:3b` invented answers (a campus gym, a lunch price). `gemma3:4b`
-  with a stricter prompt said "not in the guides" for the same questions, so it is the default.
+  with a stricter prompt said "not in the guides" for the gym question every time, so it is the
+  default. It is still not fully stable: the lunch question was refused in one run and answered
+  loosely in another.
 - **Slow.** 20-70 seconds per answer on my machine, where the model runs mostly on the CPU.
 - **Small test.** About 20 questions on one computer. No accuracy measurement.
 - **Topic labels come from the model**, so two different questions can get the same label.

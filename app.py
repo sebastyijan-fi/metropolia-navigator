@@ -19,7 +19,8 @@ app = Flask(__name__)
 def load_guides():
     """Read knowledge/*.md. Each file starts with '---', 'title: ..', 'source: ..', '---'."""
     guides = []
-    for path in sorted(glob.glob("knowledge/*.md")):
+    folder = os.path.join(os.path.dirname(__file__), "knowledge")  # works from any directory
+    for path in sorted(glob.glob(os.path.join(folder, "*.md"))):
         _, header, body = open(path, encoding="utf-8").read().split("---", 2)
         meta = dict(line.split(": ", 1) for line in header.strip().splitlines())
         guides.append({"title": meta["title"], "source": meta["source"], "text": body.strip()})
@@ -65,7 +66,7 @@ def parse_json(text):
 
 
 def ask_llm(question, topics):
-    reply = requests.post(f"{BASE_URL}/chat/completions", timeout=120, json={
+    reply = requests.post(f"{BASE_URL}/chat/completions", timeout=300, json={
         "model": MODEL, "temperature": 0, "response_format": {"type": "json_object"},
         "keep_alive": "30m",  # keep the model in memory between questions
         "messages": [{"role": "system", "content": system_prompt()},
