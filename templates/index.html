@@ -5,37 +5,74 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Metropolia Navigator</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-  h1 { margin-bottom: 0; }
-  .note { color: #666; font-size: .9rem; }
-  form { display: flex; gap: .5rem; margin: 1.5rem 0; }
-  input { flex: 1; padding: .6rem; font-size: 1rem; }
-  button { padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
-  .card { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
-  .card.unanswered { border-color: #c60; background: #fff7ee; }
-  .question { font-weight: 600; }
-  .answer { white-space: pre-wrap; }
-  .sources { font-size: .9rem; word-break: break-all; }
-  .actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: #faf8f6;
+         color: #1d1d1b; margin: 0; }
+  a { color: #c23d00; text-underline-offset: 3px; }
+  nav { background: #fff; border-bottom: 1px solid #ece7e2; }
+  nav div { max-width: 800px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 18px; }
+  nav b { margin-right: auto; }
+  nav b::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+                  background: #ff5000; margin-right: 8px; }
+  main { max-width: 800px; margin: 0 auto; padding: 32px 20px 0; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  .grey { color: #6b6b6b; font-size: 14px; margin: 0; }
+  #chat { display: flex; flex-direction: column; gap: 12px; margin: 24px 0; }
+  .bubble { max-width: 85%; padding: 14px 18px; border-radius: 18px; }
+  .question { align-self: flex-end; background: #1d1d1b; color: #fff; border-bottom-right-radius: 4px; }
+  .answer { align-self: flex-start; background: #fff; border: 1px solid #ece7e2;
+            border-bottom-left-radius: 4px; }
+  .text { white-space: pre-wrap; }
+  .row { font-size: 14px; margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: #faf8f6; }
+  .row.missing { background: #fde3d3; }
+  .label { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6b6b6b; }
+  .missing .label { color: #9a3412; }
+  .feedback { font-size: 13px; color: #8a8580; margin-top: 10px; }
+  .feedback button { background: #fff; border: 1px solid #e2ddd8; border-radius: 10px;
+                     padding: 2px 10px; font-size: 15px; cursor: pointer; margin-left: 4px; }
+  .feedback button:hover { border-color: #ff5000; }
+  #chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  #chips button { background: #fff; border: 1px solid #e2ddd8; border-radius: 999px;
+                  padding: 7px 14px; font-size: 14px; cursor: pointer; }
+  #chips button:hover { border-color: #ff5000; }
+  #bottom { position: sticky; bottom: 0; background: #faf8f6; padding: 10px 0 14px; }
+  form { display: flex; gap: 8px; margin-bottom: 10px; }
+  input { flex: 1; padding: 13px 18px; font-size: 16px; border: 1px solid #e2ddd8;
+          border-radius: 999px; background: #fff; }
+  input:focus { outline: 2px solid #ff5000; border-color: transparent; }
+  form button { background: #ff5000; color: #fff; border: 0; border-radius: 999px;
+                padding: 0 24px; font-size: 16px; font-weight: 600; cursor: pointer; }
 </style>
 </head>
 <body>
-<h1>Metropolia Navigator</h1>
-<p class="note">Ask a practical question about studying at Metropolia. Answers come from a small set of
-public guides and always show their source. Unofficial student prototype, not affiliated with Metropolia.
-Your question is not stored.</p>
+<nav><div><b>Metropolia Navigator</b> <a href="/">Ask</a> <a href="/gaps">Staff: gaps</a></div></nav>
+<main>
+<h1>Lost between OMA, Moodle and the wiki?</h1>
+<p class="grey">Ask a practical study question. A local AI model answers from Metropolia's public
+guides and shows which page the answer came from.</p>
 
-<form id="form">
-  <input id="question" placeholder="e.g. How do I join a Moodle course?" required autofocus>
-  <button id="send">Ask</button>
-</form>
 <div id="chat"></div>
+
+<div id="bottom">
+  <div id="chips">
+    <button>How do I join a Moodle course?</button>
+    <button>I forgot my password</button>
+    <button>How do I enrol for the academic year?</button>
+    <button>Is there a gym on campus?</button>
+  </div>
+  <form id="form">
+    <input id="question" placeholder="Type your question…" required autofocus>
+    <button>Ask</button>
+  </form>
+  <p class="grey">Unofficial prototype, not affiliated with Metropolia. Your question is not stored.</p>
+</div>
+</main>
 
 <script>
 // A random id for this page load. It lives only in this variable: no cookie, no login.
 const visit = crypto.randomUUID();
 const contactUrl = {{ contact_url|tojson }};
 const chat = document.getElementById("chat");
+const input = document.getElementById("question");
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -44,50 +81,65 @@ function el(tag, text, className) {
   return node;
 }
 
+function link(text, url) {
+  const a = el("a", text);
+  a.href = url;
+  a.target = "_blank";
+  return a;
+}
+
 function sendSignal(topic, signal) {
   fetch("/signal", {method: "POST", headers: {"Content-Type": "application/json"},
                     body: JSON.stringify({visit, topic, signal})});
 }
 
-document.getElementById("form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const input = document.getElementById("question");
-  const question = input.value;
-  input.value = "";
-  const card = el("div", "", "card");
-  card.append(el("p", question, "question"), el("p", "Thinking…", "answer"));
-  chat.prepend(card);
+async function ask(question) {
+  const answer = el("div", "", "bubble answer");
+  const text = el("div", "Reading the guides…", "text");
+  answer.append(text);
+  chat.append(el("div", question, "bubble question"), answer);
+  answer.scrollIntoView({behavior: "smooth"});
 
   const response = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"},
                                         body: JSON.stringify({visit, question})});
   const data = await response.json();
-  card.lastChild.textContent = data.error || data.answer;
+  text.textContent = data.error || data.answer;
   if (data.error) return;
 
-  if (!data.answered) {
-    card.classList.add("unanswered");
-    card.append(el("p", "This is not covered by the guides. Student Services can help.", "note"));
+  if (data.sources.length) {
+    const sources = el("div", "", "row");
+    sources.append(el("span", "Source", "label"));
+    for (const source of data.sources) {   // show the guide's title, link to its source page
+      sources.append(link(source.title, source.url), document.createElement("br"));
+    }
+    answer.append(sources);
   }
-  const sources = el("div", data.sources.length ? "Sources:" : "", "sources");
-  for (const url of data.sources) {
-    const link = el("a", url);
-    link.href = url;
-    link.target = "_blank";
-    sources.append(document.createElement("br"), link);
-  }
-  const actions = el("p", "", "actions");
-  const contact = el("a", "Contact Student Services");
-  contact.href = contactUrl;
-  contact.target = "_blank";
-  contact.onclick = () => sendSignal(data.topic, "contact");
+
+  const contact = el("div", "", data.answered ? "row" : "row missing");
+  const contactLink = link("Contact Student Services", contactUrl);
+  contactLink.onclick = () => sendSignal(data.topic, "contact");
+  contact.append(el("span", data.answered ? "Still stuck?" : "Not in the guides", "label"), contactLink);
+
+  const feedback = el("div", "Did this help?", "feedback");
   const up = el("button", "👍"), down = el("button", "👎");
-  up.title = "This helped";
-  down.title = "This did not help";
   up.onclick = () => { sendSignal(data.topic, "thumbs_up"); up.disabled = down.disabled = true; };
   down.onclick = () => { sendSignal(data.topic, "thumbs_down"); up.disabled = down.disabled = true; };
-  actions.append(contact, up, down, el("span", "Topic: " + data.topic, "note"));
-  card.append(sources, actions);
+  feedback.append(up, down);
+
+  answer.append(contact, feedback);
+  answer.scrollIntoView({behavior: "smooth"});
+}
+
+document.getElementById("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  ask(input.value);
+  input.value = "";
 });
+
+// The example chips ask their own text.
+for (const chip of document.querySelectorAll("#chips button")) {
+  chip.onclick = () => ask(chip.textContent);
+}
 </script>
 </body>
 </html>

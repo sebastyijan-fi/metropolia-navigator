@@ -5,6 +5,8 @@ local language model, and shows staff which topics the guides fail to answer.
 
 **Unofficial student prototype, not affiliated with Metropolia.**
 
+![Answer with sources](screenshots/answer.png)
+
 ## The problem
 
 Practical study information at Metropolia is spread over OMA, Moodle, the IT Services wiki and the
@@ -44,6 +46,8 @@ cannot say where an answer came from.
 ### Why a local model
 
 The question never leaves the machine the app runs on. No API key and no outside service.
+For a university this matters: student questions can contain personal details, and nothing is
+sent to a third party.
 
 ## Privacy design
 
@@ -86,10 +90,6 @@ Settings (environment variables): `LLM_BASE_URL` (default `http://localhost:1143
 `LLM_MODEL` (default `gemma3:4b`), `MIN_STUDENTS` (default `3`), `DB_PATH` (default `signals.db`).
 
 ## Screenshots
-
-An answer with its source:
-
-![Answer with sources](screenshots/answer.png)
 
 A question the guides do not cover:
 

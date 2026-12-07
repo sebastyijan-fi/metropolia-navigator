@@ -27,7 +27,7 @@ def load_guides():
 
 
 GUIDES = load_guides()
-SOURCES = {g["source"] for g in GUIDES}
+SOURCES = {g["source"]: g["title"] for g in GUIDES}  # URL -> page title
 
 
 def db():
@@ -67,6 +67,7 @@ def parse_json(text):
 def ask_llm(question, topics):
     reply = requests.post(f"{BASE_URL}/chat/completions", timeout=120, json={
         "model": MODEL, "temperature": 0, "response_format": {"type": "json_object"},
+        "keep_alive": "30m",  # keep the model in memory between questions
         "messages": [{"role": "system", "content": system_prompt()},
                      {"role": "user", "content": f"Topic labels used so far (reuse one only if it "
                       f"fits exactly): {', '.join(topics) or 'none'}\n\nQuestion: {question}"}]})
@@ -92,7 +93,8 @@ def ask():
     except (requests.RequestException, ValueError, KeyError, TypeError):
         return jsonify(error="The language model did not give a usable answer. Please try again."), 502
     # Do not trust the model with links: keep only URLs that really are guide sources.
-    sources = [url for url in result.get("sources") or [] if url in SOURCES]
+    sources = [{"url": url, "title": SOURCES[url]} for url in result.get("sources") or []
+               if url in SOURCES]
     answered = result.get("answered") is True and bool(sources)
     again = con.execute("SELECT 1 FROM signals WHERE visit=? AND topic=? AND signal='asked'"
                         " AND ts > datetime('now', '-3 minutes')", (visit, topic)).fetchone()
@@ -124,6 +126,7 @@ SELECT topic,
        SUM(signal = 'asked_again') AS asked_again,
        SUM(signal = 'contact') AS contact,
        SUM(signal = 'thumbs_down') AS thumbs_down,
+       DATE(MAX(last_ts)) AS last_asked,
        ROUND(SUM(CASE signal WHEN 'unanswered' THEN 2 WHEN 'asked_again' THEN 3
                              WHEN 'contact' THEN 3 WHEN 'thumbs_down' THEN 3 ELSE 0 END
                  * CASE WHEN last_ts > datetime('now', '-7 days') THEN 1.5 ELSE 1 END), 1) AS score
@@ -134,12 +137,22 @@ ORDER BY score DESC, students DESC
 """
 
 
+# Totals for the four number cards at the top of the staff page.
+STATS_SQL = """
+SELECT COALESCE(SUM(signal = 'asked'), 0) AS asked,
+       COALESCE(SUM(signal = 'unanswered'), 0) AS unanswered,
+       COUNT(DISTINCT visit) AS visits,
+       COUNT(DISTINCT CASE WHEN signal = 'contact' THEN visit END) AS contacted
+FROM signals
+"""
+
+
 @app.get("/gaps")
 def gaps():
     con = db()
     con.row_factory = sqlite3.Row
     return render_template("gaps.html", rows=con.execute(GAPS_SQL, (MIN_STUDENTS,)).fetchall(),
-                           min_students=MIN_STUDENTS)
+                           stats=con.execute(STATS_SQL).fetchone(), min_students=MIN_STUDENTS)
 
 
 if __name__ == "__main__":

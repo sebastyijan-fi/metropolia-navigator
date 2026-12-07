@@ -5,34 +5,79 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide gaps - Metropolia Navigator</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-  .note { color: #666; font-size: .9rem; }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
-  th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: right; }
-  th:first-child, td:first-child { text-align: left; }
-  th { font-size: .85rem; }
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: #faf8f6;
+         color: #1d1d1b; margin: 0; }
+  a { color: #c23d00; text-underline-offset: 3px; }
+  nav { background: #fff; border-bottom: 1px solid #ece7e2; }
+  nav div { max-width: 800px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 18px; }
+  nav b { margin-right: auto; }
+  nav b::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+                  background: #ff5000; margin-right: 8px; }
+  main { max-width: 800px; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  .grey { color: #6b6b6b; font-size: 14px; margin: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px;
+           margin: 24px 0; }
+  .stats div, .topic { background: #fff; border: 1px solid #ece7e2; border-radius: 14px; padding: 16px 18px; }
+  .stats b { display: block; font-size: 26px; }
+  .topic { display: flex; gap: 12px; margin-bottom: 12px; border-left: 4px solid #ece7e2; }
+  .topic.high { border-left-color: #ff5000; }
+  .topic.medium { border-left-color: #f5a97a; }
+  .rank { font-size: 22px; font-weight: 800; color: #6b6b6b; width: 34px; }
+  .body { flex: 1; }
+  .title { font-size: 17px; font-weight: 700; text-transform: capitalize; }
+  .badge { float: right; font-size: 12px; font-weight: 700; text-transform: uppercase;
+           border-radius: 999px; padding: 2px 10px; background: #f1efec; color: #6b6b6b; }
+  .high .badge { background: #ff5000; color: #fff; }
+  .medium .badge { background: #fde3d3; color: #9a3412; }
+  .bar { height: 6px; background: #f1efec; border-radius: 3px; margin: 10px 0; }
+  .bar span { display: block; height: 6px; background: #ff5000; border-radius: 3px; }
+  details { margin-top: 24px; font-size: 14px; color: #6b6b6b; }
 </style>
 </head>
 <body>
-<h1>Where the guides fail</h1>
-<p class="note">Topics ranked by how often students could not get what they needed. No question text is
-stored, only a topic label and anonymous signals. A topic appears once at least {{ min_students }}
-separate visit(s) asked about it.</p>
+<nav><div><b>Metropolia Navigator</b> <a href="/">Ask</a> <a href="/gaps">Staff: gaps</a></div></nav>
+<main>
+<h1>Where are the guides failing students?</h1>
+<p class="grey">Topics ranked automatically from anonymous signals. More different students = higher priority.</p>
 
-<table>
-  <tr><th>Topic</th><th>Visits</th><th>Not answered</th><th>Asked again</th>
-      <th>Clicked contact</th><th>👎</th><th>Gap score</th></tr>
-  {% for row in rows %}
-  <tr><td>{{ row.topic }}</td><td>{{ row.students }}</td><td>{{ row.unanswered }}</td>
-      <td>{{ row.asked_again }}</td><td>{{ row.contact }}</td><td>{{ row.thumbs_down }}</td>
-      <td><b>{{ row.score }}</b></td></tr>
-  {% else %}
-  <tr><td colspan="7">No topic has reached the threshold yet.</td></tr>
-  {% endfor %}
-</table>
+{# Priority compares each topic with the top score: 60% or more is high, 25% or more is medium. #}
+{% set top = rows[0].score if rows else 1 %}
+<div class="stats">
+  <div><b>{{ stats.asked }}</b><span class="grey">questions asked</span></div>
+  <div><b>{{ rows | selectattr("score", "ge", top * 0.6) | list | length }}</b><span class="grey">high-priority topics</span></div>
+  <div><b>{{ (100 * (stats.asked - stats.unanswered) / stats.asked) | round | int if stats.asked else 0 }}%</b><span class="grey">answered from the guides</span></div>
+  <div><b>{{ (100 * stats.contacted / stats.visits) | round | int if stats.visits else 0 }}%</b><span class="grey">of visits clicked contact</span></div>
+</div>
 
-<p class="note">Score per visit and topic: not answered 2, asked again within 3 minutes 3, clicked
-"Contact Student Services" 3, 👎 3. Each signal counts once per visit. Signals from the last 7 days
-count 1.5 times. <a href="/">Back to the student page</a></p>
+{% for row in rows %}
+{% set share = row.score / top %}
+{% set priority = "high" if share >= 0.6 else "medium" if share >= 0.25 else "low" %}
+<div class="topic {{ priority }}">
+  <div class="rank">#{{ loop.index }}</div>
+  <div class="body">
+    <span class="badge">{{ priority }}</span>
+    <div class="title">{{ row.topic }}</div>
+    <div class="bar"><span style="width: {{ (share * 100) | round | int }}%"></span></div>
+    <div><b>{{ row.students }} visit{{ "" if row.students == 1 else "s" }}</b>
+      {%- if row.unanswered %} · {{ row.unanswered }} not answered{% endif %}
+      {%- if row.asked_again %} · {{ row.asked_again }} asked again{% endif %}
+      {%- if row.contact %} · {{ row.contact }} contacted staff{% endif %}
+      {%- if row.thumbs_down %} · {{ row.thumbs_down }} 👎{% endif %}</div>
+    <p class="grey">score {{ row.score }} · last asked {{ row.last_asked }}</p>
+  </div>
+</div>
+{% else %}
+<p class="grey">No gaps yet. Topics appear when students struggle.</p>
+{% endfor %}
+
+<details>
+  <summary>How is priority calculated?</summary>
+  <p>Per visit and topic: not answered 2, asked again within 3 minutes 3, clicked "Contact Student
+  Services" 3, 👎 3. Each signal counts once per visit. Signals from the last 7 days count 1.5 times.
+  A topic appears once at least {{ min_students }} separate visit(s) asked about it. No question
+  text is stored, only a topic label and the signal.</p>
+</details>
+</main>
 </body>
 </html>
