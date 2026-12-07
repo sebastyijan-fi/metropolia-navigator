@@ -49,30 +49,49 @@ different visits with these signals means higher priority. A topic is shown only
 
 ## How to run
 
-You need Python 3 and [Ollama](https://ollama.com/download). The model download is about 3 GB.
+**1. Install [Ollama](https://ollama.com/download) and download the model (about 3 GB):**
 
 ```
 ollama pull gemma3:4b
-OLLAMA_CONTEXT_LENGTH=8192 ollama serve
-
-# in another terminal
-python3 -m venv venv
-venv/bin/pip install -r requirements.txt
-venv/bin/python app.py
 ```
 
-Then open http://127.0.0.1:5000. If Ollama already runs in the background, skip `ollama serve`;
-I only tested with the 8192 context setting shown above.
+**2. Install the two Python packages (once):**
 
-Settings are environment variables: `LLM_BASE_URL`, `LLM_MODEL`, `MIN_STUDENTS`, `DB_PATH`. For
-example, to show every topic on the staff page and use a smaller, faster model:
+```
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+The `venv` is a private folder for Flask and `requests`, so nothing is installed system-wide.
+
+**3. Start the app:**
+
+```
+python app.py
+```
+
+Open http://127.0.0.1:5000 for the student page. The staff page is linked in the top bar.
+
+### Options
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `LLM_MODEL` | `gemma3:4b` | Which Ollama model answers |
+| `LLM_BASE_URL` | `http://localhost:11434/v1` | Where Ollama runs |
+| `MIN_STUDENTS` | `3` | Visits needed before a topic shows on the staff page |
+| `DB_PATH` | `signals.db` | Where the signals are saved |
+
+Example: show every topic on the staff page and use a smaller, faster model (it invented answers
+in my test, see Limitations):
 
 ```
 ollama pull llama3.2:3b
-MIN_STUDENTS=1 LLM_MODEL=llama3.2:3b venv/bin/python app.py
+MIN_STUDENTS=1 LLM_MODEL=llama3.2:3b python app.py
 ```
 
-The smaller model invented answers in my test (see Limitations).
+I tested with Ollama started as `OLLAMA_CONTEXT_LENGTH=8192 ollama serve`. The guides take about
+2,400 tokens, so they need a context window larger than that.
 
 ## Screenshots
 
