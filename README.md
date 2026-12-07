@@ -4,7 +4,7 @@ A small Flask app that answers practical study questions from Metropolia's publi
 AI model running on your own computer, and shows staff which topics the guides fail to answer.
 
 **Unofficial student prototype, not affiliated with Metropolia.**
-It is a working demo built in one evening, not a finished service.
+It is a working demo not a finished service.
 
 ![Answer with sources](screenshots/answer.png)
 
@@ -31,11 +31,6 @@ Students do not know where to look. Staff cannot see which questions the guides 
 - The app checks every source URL against the guide files. Unknown links are dropped, and an
   answer without a real source counts as not answered.
 
-## Why not fine-tuning
-
-Fine-tuning means retraining the model on the guides. The guides change every term, so that model
-would go out of date and could not show its sources. Here I edit one text file and restart the app.
-
 ## Privacy
 
 - The question text is never stored. The database holds only a random visit id, a topic label,
@@ -49,57 +44,41 @@ different visits with these signals means higher priority. A topic is shown only
 
 ## How to run
 
-**1. Install Ollama and download the model (about 3 GB):**
-
-On Windows or macOS, run the installer from https://ollama.com/download. On Linux:
+### Linux: one command
 
 ```
-curl -fsSL https://ollama.com/install.sh | sh
+./run.sh
 ```
 
-Ollama then runs in the background. Download the model:
+Then open http://127.0.0.1:5000.
+
+The first run downloads about 5 GB (Ollama and the model), so it takes a few minutes. Everything
+goes inside this folder: no sudo, nothing installed on the system. Delete the folder and it is
+all gone. It needs `python3`, `curl` and `zstd`.
+
+### Windows or macOS: by hand
+
+1. Install Ollama from https://ollama.com/download.
+2. In a terminal, in this folder:
 
 ```
 ollama pull gemma3:4b
-```
-
-**2. Install the two Python packages (once):**
-
-```
 python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+venv/bin/pip install -r requirements.txt
+venv/bin/python app.py
 ```
 
-The `venv` is a private folder for Flask and `requests`, so nothing is installed system-wide.
-
-**3. Start the app:**
-
-```
-python app.py
-```
-
-Open http://127.0.0.1:5000 for the student page. The staff page is linked in the top bar.
+On Windows the last two lines are `venv\Scripts\pip ...` and `venv\Scripts\python app.py`.
+I have only tested on Linux.
 
 ### Options
 
+Put these before the command, for example `MIN_STUDENTS=1 ./run.sh`.
+
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `LLM_MODEL` | `gemma3:4b` | Which Ollama model answers |
-| `LLM_BASE_URL` | `http://localhost:11434/v1` | Where Ollama runs |
 | `MIN_STUDENTS` | `3` | Visits needed before a topic shows on the staff page |
-| `DB_PATH` | `signals.db` | Where the signals are saved |
-
-Example: show every topic on the staff page and use a smaller, faster model (it invented answers
-in my test, see Limitations):
-
-```
-ollama pull llama3.2:3b
-MIN_STUDENTS=1 LLM_MODEL=llama3.2:3b python app.py
-```
-
-I tested with Ollama started as `OLLAMA_CONTEXT_LENGTH=8192 ollama serve`. The guides take about
-2,400 tokens, so they need a context window larger than that.
+| `LLM_MODEL` | `gemma3:4b` | Which model answers. `llama3.2:3b` is smaller but invented answers in my test |
 
 ## Screenshots
 
@@ -123,8 +102,3 @@ questions under the Moodle label.
 - **Small test.** About 20 questions on one computer. No accuracy measurement.
 - **Topic labels come from the model**, so two different questions can get the same label.
 
-## Next steps
-
-- Update the guide files automatically from the source pages.
-- Pick only the relevant guides per question (embeddings) when the material grows.
-- Measure whether fixing a guide lowers its gap score. This could become a research paper.
