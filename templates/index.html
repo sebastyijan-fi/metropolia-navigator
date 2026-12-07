@@ -124,8 +124,10 @@ async function ask(question) {
 
   const feedback = el("div", "Did this help?", "feedback");
   const up = el("button", "👍"), down = el("button", "👎");
-  up.onclick = () => { sendSignal(data.topic, "thumbs_up"); up.disabled = down.disabled = true; };
-  down.onclick = () => { sendSignal(data.topic, "thumbs_down"); up.disabled = down.disabled = true; };
+  // After a click, send the signal and replace the buttons with a thank-you.
+  const vote = (signal) => { sendSignal(data.topic, signal); feedback.textContent = "Thanks for the feedback."; };
+  up.onclick = () => vote("thumbs_up");
+  down.onclick = () => vote("thumbs_down");
   feedback.append(up, down);
 
   answer.append(contact, feedback);
