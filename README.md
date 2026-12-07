@@ -49,7 +49,15 @@ different visits with these signals means higher priority. A topic is shown only
 
 ## How to run
 
-**1. Install [Ollama](https://ollama.com/download) and download the model (about 3 GB):**
+**1. Install Ollama and download the model (about 3 GB):**
+
+On Windows or macOS, run the installer from https://ollama.com/download. On Linux:
+
+```
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+Ollama then runs in the background. Download the model:
 
 ```
 ollama pull gemma3:4b
